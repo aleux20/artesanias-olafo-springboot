@@ -1,73 +1,233 @@
 # Artesanías Olafo — Backend de inventario
 
-Backend REST para gestionar categorías y productos terminados de Artesanías Olafo. Hace parte de la evidencia **GA7-220501096-AA3-EV01** del programa ADSO del SENA.
+API REST desarrollada con Spring Boot para la gestión de inventario de Artesanías Olafo. El backend administra categorías de productos, productos terminados, materias primas, proveedores y registros de entrada de materia prima.
 
-**Aprendiz:** Hans Alejandro Calderón Afanador · **Ficha:** 3336223
+El proyecto corresponde al programa **Tecnología en Análisis y Desarrollo de Software del SENA** y continuará evolucionando con nuevas entidades y relaciones JPA.
 
-## Tecnologías
+**Aprendiz:** Hans Alejandro Calderón Afanador  
+**Ficha:** 3336223
+
+## Objetivo general
+
+Proporcionar servicios REST para centralizar la información comercial y operativa del inventario artesanal: datos maestros, disponibilidad de productos y materias primas, proveedores y movimientos de entrada.
+
+La API utiliza Spring Data JPA para persistir los datos en MySQL y organiza la lógica en una arquitectura por capas basada en controladores, servicios y repositorios.
+
+## Historial de evidencias académicas SENA
+
+| Evidencia              | Estado informado       | Contenido conservado                                                                     |
+| ---------------------- | ---------------------- | ---------------------------------------------------------------------------------------- |
+| GA7-220501096-AA3-EV01 | Entregada y calificada | Construcción inicial del backend y operaciones CRUD de categorías y productos terminados |
+| GA7-220501096-AA3-EV02 | Entregada y calificada | Ampliación de la documentación y del backend con materias primas y proveedores           |
+
+Las evidencias están almacenadas fuera del código fuente. Este README describe además el estado posterior del proyecto y no debe utilizarse como prueba de entrega.
+
+## Tecnologías utilizadas
 
 - Java 21
 - Spring Boot 4.2.0
-- Maven (el proyecto incluye `mvnw.cmd`)
-- MySQL
-- API REST con Spring MVC, Spring Data JPA y Jakarta Validation
+- Spring Web MVC
+- Spring Data JPA
+- Jakarta Persistence/JPA
+- Jakarta Validation
+- MySQL 8
+- Maven Wrapper (`mvnw.cmd`)
+- Lombok
 - Empaquetado WAR
 
-## Funcionalidad
+## Arquitectura del backend
 
-| Recurso               | Tabla                | Ruta base         | Funcionalidad                                                           |
-| --------------------- | -------------------- | ----------------- | ----------------------------------------------------------------------- |
-| Categoría de producto | `categoria_producto` | `/api/categorias` | Crear, consultar, listar, actualizar y eliminar                         |
-| Producto terminado    | `producto_terminado` | `/api/productos`  | Crear, consultar, listar con filtros, actualizar, inactivar y reactivar |
+La aplicación sigue el flujo:
 
-Cada producto pertenece a una categoría mediante `id_categoria_producto`. Una categoría que tenga productos asociados no se puede eliminar. Al eliminar un producto, este se conserva en la base de datos y se marca como inactivo.
-
-## Requisitos y configuración
-
-- JDK 21
-- MySQL disponible localmente
-- Postman para probar los endpoints
-
-La aplicación escucha en el puerto `8080` y usa por defecto la base de datos `artesanias_olafo`. Antes de iniciar:
-
-1. Crea la base de datos en MySQL si aún no existe:
-
-   ```sql
-   CREATE DATABASE artesanias_olafo;
-   ```
-
-2. Configura usuario y contraseña de MySQL en `src/main/resources/application.properties` (`spring.datasource.username` y `spring.datasource.password`). No publiques credenciales reales en el repositorio.
-3. La configuración JPA actual usa `spring.jpa.hibernate.ddl-auto=update`; Hibernate actualiza el esquema al iniciar.
-
-## Ejecutar
-
-Desde PowerShell, en la carpeta del proyecto:
-
-```powershell
-.\mvnw.cmd spring-boot:run
+```text
+Controller → Service → Repository → Database
 ```
 
-Para ejecutar las pruebas:
+- `Controller`: expone los recursos REST, recibe las solicitudes y valida DTO con `@Valid`.
+- `Service`: aplica reglas de negocio y coordina transacciones.
+- `Repository`: abstrae el acceso a datos mediante Spring Data JPA.
+- `Database`: MySQL y Hibernate/JPA generan o actualizan el esquema según la configuración.
 
-```powershell
-.\mvnw.cmd test
+El módulo de entradas utiliza una implementación más compleja dentro de la capa de servicio: valida usuarios, proveedores y materias primas; bloquea la materia prima durante la actualización de stock; registra el movimiento y modifica el stock dentro de una transacción.
+
+No se encontraron controladores REST para `EntradaMateriaPrima`, `MovimientoInventario` ni `Usuario`. Por lo tanto, esas clases no deben considerarse recursos HTTP disponibles.
+
+## Estructura de directorios y paquetes
+
+```text
+src/main/java/com/olafo/artesaniasOlafoBackend
+├── ArtesaniasOlafoBackendApplication.java
+├── controller/
+├── dto/
+├── exception/
+├── model/
+├── repository/
+└── service/
+
+src/main/resources/
+└── application.properties
+
+src/test/java/com/olafo/artesaniasOlafoBackend/
+└── ArtesaniasOlafoBackendApplicationTests.java
 ```
 
-La API estará disponible en `http://localhost:8080`.
+Responsabilidad de cada paquete:
 
-## Endpoints
+| Paquete      | Responsabilidad                                                      |
+| ------------ | -------------------------------------------------------------------- |
+| `model`      | Entidades JPA, claves, relaciones y validaciones asociadas al modelo |
+| `repository` | Interfaces `JpaRepository` y consultas personalizadas                |
+| `service`    | Contratos e implementaciones de reglas de negocio                    |
+| `controller` | Controladores REST y definición de rutas HTTP                        |
+| `dto`        | Objetos de entrada y salida de las solicitudes REST                  |
+| `exception`  | Excepciones de negocio y manejo global de errores                    |
+
+## Modelo de datos y entidades JPA
+
+| Entidad                | Tabla                   | Responsabilidad                                                          | Estado                               |
+| ---------------------- | ----------------------- | ------------------------------------------------------------------------ | ------------------------------------ |
+| `CategoriaProducto`    | `categoria_producto`    | Clasifica los productos terminados                                       | Implementada con CRUD REST           |
+| `ProductoTerminado`    | `producto_terminado`    | Representa una artesanía disponible para venta                           | Implementada con CRUD REST           |
+| `MateriaPrima`         | `materia_prima`         | Representa materiales, unidades y niveles de stock                       | Implementada con CRUD REST           |
+| `Proveedor`            | `proveedor`             | Datos de proveedores de materias primas                                  | Implementada con CRUD REST           |
+| `EntradaMateriaPrima`  | `entrada_materia_prima` | Registra una entrada de inventario de una materia prima                  | Implementación interna en desarrollo |
+| `MovimientoInventario` | `movimiento_inventario` | Clase base abstracta para movimientos de inventario                      | Implementada como herencia JPA       |
+| `Usuario`              | `usuario`               | Referencia mínima y de solo lectura del usuario que registra movimientos | Implementada como entidad de apoyo   |
+
+Todos los identificadores de las entidades principales usan `GenerationType.IDENTITY`, excepto `Usuario`, cuyo identificador no usa generación automática.
+
+### Atributos y restricciones relevantes
+
+#### `CategoriaProducto`
+
+- Clave primaria: `id_categoria`.
+- `nombre`: obligatorio, único y máximo 50 caracteres.
+- `descripcion`: opcional y máximo 255 caracteres.
+
+#### `ProductoTerminado`
+
+- Clave primaria: `id_producto`.
+- Llave foránea: `id_categoria_producto`.
+- `nombre`: obligatorio y máximo 100 caracteres.
+- `descripcion`: tipo `TEXT`, opcional.
+- `precio_venta`: `DECIMAL(10,2)`, obligatorio y positivo en la entidad.
+- `stock_actual`: entero obligatorio, no negativo.
+- `activo`: obligatorio, con valor inicial `true`.
+- `fecha_creacion`: fecha obligatoria, no modificable y asignada automáticamente al persistir.
+
+#### `MateriaPrima`
+
+- Clave primaria: `id_materia_prima`.
+- `nombre`: obligatorio y máximo 100 caracteres.
+- `descripcion`: tipo `TEXT`, opcional.
+- `unidad_medida`: obligatoria y máximo 20 caracteres.
+- `stock_actual`, `stock_minimo` y `precio_referencial`: `DECIMAL(10,2)`, obligatorios y no negativos.
+- `activo`: obligatorio, con valor inicial `true`.
+- `fecha_creacion`: fecha y hora asignada automáticamente al persistir.
+- `stockBajoMinimo()` compara el stock actual con el mínimo y devuelve verdadero cuando es igual o menor.
+
+#### `Proveedor`
+
+- Clave primaria: `id_proveedor`.
+- `nombre`: obligatorio y máximo 100 caracteres.
+- `telefono`: máximo 20 caracteres y validación de formato mediante DTO.
+- `direccion`: máximo 150 caracteres.
+- `persona_contacto`: máximo 100 caracteres.
+
+#### `MovimientoInventario`
+
+- Clave primaria: `id_movimiento`.
+- Es abstracta y usa herencia JPA `JOINED`.
+- `cantidad`: `DECIMAL(10,2)`, obligatoria y mayor que cero.
+- `fecha`: obligatoria.
+- `observaciones`: tipo `TEXT`, opcional.
+- Llave foránea: `id_usuario`.
+- Discriminador: columna `tipo`, con el valor `ENTRADA_MP` para entradas de materia prima.
+
+#### `EntradaMateriaPrima`
+
+- Hereda los campos de `MovimientoInventario`.
+- Tabla propia: `entrada_materia_prima`.
+- Llave primaria compartida mediante `PrimaryKeyJoinColumn(name = "id_movimiento")`.
+- Llaves foráneas: `id_materia_prima` e `id_proveedor`.
+- `responsable`: obligatorio y máximo 100 caracteres.
+
+#### `Usuario`
+
+- Tabla: `usuario`.
+- Entidad con `@Immutable`; se utiliza como vista mínima de solo lectura para movimientos.
+- Clave primaria: `id_usuario`.
+- Campos: `nombre`, `username` y `activo`.
+- No tiene generación automática de clave ni autenticación implementada.
+
+## Relaciones entre entidades
+
+| Relación                                       | Tipo JPA        | Llave foránea           | Comportamiento actual                       |
+| ---------------------------------------------- | --------------- | ----------------------- | ------------------------------------------- |
+| `ProductoTerminado` → `CategoriaProducto`      | `@ManyToOne`    | `id_categoria_producto` | Obligatoria y cargada de forma diferida     |
+| `EntradaMateriaPrima` → `MateriaPrima`         | `@ManyToOne`    | `id_materia_prima`      | Obligatoria y cargada de forma diferida     |
+| `EntradaMateriaPrima` → `Proveedor`            | `@ManyToOne`    | `id_proveedor`          | Obligatoria y cargada de forma diferida     |
+| `MovimientoInventario` → `Usuario`             | `@ManyToOne`    | `id_usuario`            | Obligatoria y cargada de forma diferida     |
+| `EntradaMateriaPrima` → `MovimientoInventario` | Herencia JOINED | `id_movimiento`         | Comparte la clave primaria de la clase base |
+
+No se encontraron relaciones `@OneToOne` ni `@ManyToMany`, ni una colección `@OneToMany` explícita en las entidades actuales.
+
+## Módulos funcionales
 
 ### Categorías
 
-| Método | Ruta                   | Resultado esperado                                                                  |
-| ------ | ---------------------- | ----------------------------------------------------------------------------------- |
-| GET    | `/api/categorias`      | Lista las categorías (200)                                                          |
-| GET    | `/api/categorias/{id}` | Consulta una categoría (200 o 404)                                                  |
-| POST   | `/api/categorias`      | Crea una categoría (201; 400 si no es válida; 409 si el nombre ya existe)           |
-| PUT    | `/api/categorias/{id}` | Actualiza una categoría (200; 400, 404 o 409 según el caso)                         |
-| DELETE | `/api/categorias/{id}` | Elimina una categoría sin productos (204; 404 si no existe; 409 si tiene productos) |
+- Estado: implementado.
+- Operaciones: listar, consultar, crear, actualizar y eliminar.
+- La eliminación está protegida si existen productos asociados.
+- Los nombres duplicados generan una regla de conflicto.
 
-Formato de entrada para POST y PUT:
+### Productos terminados
+
+- Estado: implementado.
+- Operaciones: listar con filtros, consultar, crear, actualizar, inactivar y reactivar.
+- Permite filtrar por categoría y por productos activos.
+- La eliminación expuesta por API es lógica.
+
+### Materias primas
+
+- Estado: implementado.
+- Operaciones: listar con filtros, consultar, crear, actualizar, inactivar y reactivar.
+- Permite filtrar por nombre, estado activo y nivel de stock menor o igual al mínimo.
+- La eliminación expuesta por API es lógica.
+
+### Proveedores
+
+- Estado: implementado.
+- Operaciones: listar con filtro por nombre, consultar, crear, actualizar y eliminar.
+
+### Entradas de materia prima
+
+- Estado: implementación interna en desarrollo.
+- Existen entidad, DTO, repositorio y servicio.
+- El servicio registra entradas y actualiza el stock de forma transaccional.
+- No existe todavía controlador REST, por lo que no hay rutas públicas implementadas para este módulo.
+
+### Usuarios
+
+- Estado: entidad de apoyo en desarrollo.
+- Existe un repositorio de consulta y validación de usuarios activos.
+- No existe CRUD REST ni módulo de autenticación.
+
+## Endpoints REST implementados
+
+La URL base predeterminada es `http://localhost:8080`.
+
+### Categorías
+
+| Método   | Ruta                   | Descripción                                   | Parámetros      | Entrada                    | Respuesta                   |
+| -------- | ---------------------- | --------------------------------------------- | --------------- | -------------------------- | --------------------------- |
+| `GET`    | `/api/categorias`      | Lista todas las categorías                    | Ninguno         | —                          | `200` con lista             |
+| `GET`    | `/api/categorias/{id}` | Consulta una categoría                        | `id` en la ruta | —                          | `200` o `404`               |
+| `POST`   | `/api/categorias`      | Crea una categoría                            | Ninguno         | `CategoriaProductoRequest` | `201` o `400/409`           |
+| `PUT`    | `/api/categorias/{id}` | Actualiza una categoría                       | `id` en la ruta | `CategoriaProductoRequest` | `200`, `400`, `404` o `409` |
+| `DELETE` | `/api/categorias/{id}` | Elimina una categoría sin productos asociados | `id` en la ruta | —                          | `204`, `404` o `409`        |
+
+Ejemplo de entrada:
 
 ```json
 {
@@ -76,22 +236,18 @@ Formato de entrada para POST y PUT:
 }
 ```
 
-La respuesta incluye `idCategoria`, `nombre` y `descripcion`.
-
 ### Productos terminados
 
-| Método | Ruta                          | Resultado esperado                                                                |
-| ------ | ----------------------------- | --------------------------------------------------------------------------------- |
-| GET    | `/api/productos`              | Lista productos; por defecto incluye activos e inactivos (200)                    |
-| GET    | `/api/productos/{id}`         | Consulta un producto (200 o 404)                                                  |
-| POST   | `/api/productos`              | Crea un producto activo (201; 400 si no es válido; 404 si la categoría no existe) |
-| PUT    | `/api/productos/{id}`         | Actualiza un producto (200; 400 o 404 según el caso)                              |
-| DELETE | `/api/productos/{id}`         | Inactiva el producto sin borrarlo (204; 404 si no existe)                         |
-| PATCH  | `/api/productos/{id}/activar` | Reactiva el producto (200; 404 si no existe)                                      |
+| Método   | Ruta                          | Descripción             | Parámetros                              | Entrada                    | Respuesta            |
+| -------- | ----------------------------- | ----------------------- | --------------------------------------- | -------------------------- | -------------------- |
+| `GET`    | `/api/productos`              | Lista productos         | `idCategoria`, `soloActivos` opcionales | —                          | `200`                |
+| `GET`    | `/api/productos/{id}`         | Consulta un producto    | `id` en la ruta                         | —                          | `200` o `404`        |
+| `POST`   | `/api/productos`              | Crea un producto activo | Ninguno                                 | `ProductoTerminadoRequest` | `201`, `400` o `404` |
+| `PUT`    | `/api/productos/{id}`         | Actualiza un producto   | `id` en la ruta                         | `ProductoTerminadoRequest` | `200`, `400` o `404` |
+| `DELETE` | `/api/productos/{id}`         | Inactiva el producto    | `id` en la ruta                         | —                          | `204` o `404`        |
+| `PATCH`  | `/api/productos/{id}/activar` | Reactiva el producto    | `id` en la ruta                         | —                          | `200` o `404`        |
 
-El listado admite los filtros opcionales `idCategoria` y `soloActivos`, por ejemplo: `/api/productos?idCategoria=1&soloActivos=true`.
-
-Formato de entrada para POST y PUT:
+Ejemplo de entrada:
 
 ```json
 {
@@ -103,66 +259,188 @@ Formato de entrada para POST y PUT:
 }
 ```
 
-La respuesta incluye `idProducto`, `idCategoria`, `nombreCategoria`, `nombre`, `descripcion`, `precioVenta`, `stockActual`, `activo` y `fechaCreacion`.
+### Materias primas
 
-## Demostración funcional con Postman
+| Método   | Ruta                                | Descripción                 | Parámetros                                       | Entrada               | Respuesta                   |
+| -------- | ----------------------------------- | --------------------------- | ------------------------------------------------ | --------------------- | --------------------------- |
+| `GET`    | `/api/materias-primas`              | Lista materias primas       | `nombre`, `soloActivas`, `bajoMinimo` opcionales | —                     | `200`                       |
+| `GET`    | `/api/materias-primas/{id}`         | Consulta una materia prima  | `id` en la ruta                                  | —                     | `200` o `404`               |
+| `POST`   | `/api/materias-primas`              | Crea una materia activa     | Ninguno                                          | `MateriaPrimaRequest` | `201`, `400` o `409`        |
+| `PUT`    | `/api/materias-primas/{id}`         | Actualiza una materia prima | `id` en la ruta                                  | `MateriaPrimaRequest` | `200`, `400`, `404` o `409` |
+| `DELETE` | `/api/materias-primas/{id}`         | Inactiva la materia prima   | `id` en la ruta                                  | —                     | `204` o `404`               |
+| `PATCH`  | `/api/materias-primas/{id}/activar` | Reactiva la materia prima   | `id` en la ruta                                  | —                     | `200` o `404`               |
 
-En Postman, crea un entorno con estas variables:
+Ejemplo de entrada:
 
-| Variable      | Valor inicial                                  |
-| ------------- | ---------------------------------------------- |
-| `baseUrl`     | `http://localhost:8080`                        |
-| `categoriaId` | Déjala vacía; se obtiene al crear la categoría |
-| `productoId`  | Déjala vacía; se obtiene al crear el producto  |
-
-En las solicitudes POST y PUT selecciona **Body → raw → JSON**. Ejecuta las solicitudes en este orden:
-
-1. **Listar categorías:** `GET {{baseUrl}}/api/categorias` (espera 200).
-2. **Crear categoría:** `POST {{baseUrl}}/api/categorias` con:
-
-   ```json
-   {
-     "nombre": "Cerámica",
-     "descripcion": "Artesanías elaboradas en cerámica"
-   }
-   ```
-
-   Espera 201 y guarda el valor `idCategoria` de la respuesta como `categoriaId`.
-
-3. **Actualizar categoría:** `PUT {{baseUrl}}/api/categorias/{{categoriaId}}`, con el mismo formato JSON y un cambio en nombre o descripción (espera 200).
-4. **Validar datos:** vuelve a enviar un POST de categoría con `"nombre": ""` (espera 400 y un cuerpo JSON con el error de validación).
-5. **Crear producto:** `POST {{baseUrl}}/api/productos`:
-
-   ```json
-   {
-     "idCategoria": {{categoriaId}},
-     "nombre": "Taza esmaltada",
-     "descripcion": "Taza artesanal de cerámica",
-     "precioVenta": 18000.00,
-     "stockActual": 20
-   }
-   ```
-
-   Espera 201 y guarda `idProducto` como `productoId`.
-
-6. **Listar productos filtrados:** `GET {{baseUrl}}/api/productos?idCategoria={{categoriaId}}&soloActivos=true` (espera 200).
-7. **Actualizar producto:** `PUT {{baseUrl}}/api/productos/{{productoId}}` con el formato de producto y algún campo actualizado (espera 200).
-8. **Inactivar y reactivar:** `DELETE {{baseUrl}}/api/productos/{{productoId}}` (espera 204); comprueba el estado consultando el producto o filtrando solo activos. Después ejecuta `PATCH {{baseUrl}}/api/productos/{{productoId}}/activar` (espera 200).
-9. **Probar regla de categoría:** `DELETE {{baseUrl}}/api/categorias/{{categoriaId}}` (espera 409 porque el producto continúa asociado, aunque esté inactivo).
-10. **Eliminar categoría sin productos:** crea otra categoría sin asociarle productos y elimina su ID con `DELETE {{baseUrl}}/api/categorias/{id}` (espera 204).
-
-Para mostrar la persistencia durante la grabación, puedes consultar las tablas `categoria_producto` y `producto_terminado` en MySQL Workbench junto con las respuestas de Postman.
-
-## Estructura del proyecto
-
-```text
-com.olafo.artesaniasOlafoBackend
-├── controller   Endpoints REST
-├── dto          Modelos de entrada y salida
-├── exception    Excepciones y respuestas de error
-├── model        Entidades JPA
-├── repository   Acceso a datos con Spring Data JPA
-└── service      Reglas y lógica de negocio
+```json
+{
+  "nombre": "Lana natural",
+  "descripcion": "Lana de oveja para tejido",
+  "unidadMedida": "kg",
+  "stockActual": 12.5,
+  "stockMinimo": 5.0,
+  "precioReferencial": 32000.0
+}
 ```
 
-Flujo principal: `Controller → Service → Repository → MySQL`. Las validaciones se realizan con Jakarta Validation y los errores HTTP se centralizan en `GlobalExceptionHandler`.
+Filtros disponibles:
+
+```text
+/api/materias-primas?nombre=lana&soloActivas=true&bajoMinimo=true
+```
+
+### Proveedores
+
+| Método   | Ruta                    | Descripción            | Parámetros        | Entrada            | Respuesta                   |
+| -------- | ----------------------- | ---------------------- | ----------------- | ------------------ | --------------------------- |
+| `GET`    | `/api/proveedores`      | Lista proveedores      | `nombre` opcional | —                  | `200`                       |
+| `GET`    | `/api/proveedores/{id}` | Consulta un proveedor  | `id` en la ruta   | —                  | `200` o `404`               |
+| `POST`   | `/api/proveedores`      | Crea un proveedor      | Ninguno           | `ProveedorRequest` | `201`, `400` o `409`        |
+| `PUT`    | `/api/proveedores/{id}` | Actualiza un proveedor | `id` en la ruta   | `ProveedorRequest` | `200`, `400`, `404` o `409` |
+| `DELETE` | `/api/proveedores/{id}` | Elimina un proveedor   | `id` en la ruta   | —                  | `204`, `404` o `409`        |
+
+Ejemplo de entrada:
+
+```json
+{
+  "nombre": "Fibras del Norte",
+  "telefono": "+57 300 123 4567",
+  "direccion": "Calle 10 # 20-30",
+  "personaContacto": "María López"
+}
+```
+
+## DTO y validaciones
+
+Las solicitudes POST y PUT utilizan records de Java ubicados en `dto`. Se aplican validaciones con `@Valid`, Bean Validation y anotaciones de Jakarta.
+
+| DTO                           | Uso                                                       |
+| ----------------------------- | --------------------------------------------------------- |
+| `CategoriaProductoRequest`    | Crear o actualizar una categoría                          |
+| `CategoriaProductoResponse`   | Respuesta de categorías                                   |
+| `ProductoTerminadoRequest`    | Crear o actualizar un producto                            |
+| `ProductoTerminadoResponse`   | Respuesta de productos con categoría                      |
+| `MateriaPrimaRequest`         | Crear o actualizar una materia prima                      |
+| `MateriaPrimaResponse`        | Respuesta de materias primas e indicación de stock mínimo |
+| `ProveedorRequest`            | Crear o actualizar un proveedor                           |
+| `ProveedorResponse`           | Respuesta de proveedores                                  |
+| `EntradaMateriaPrimaRequest`  | Registrar internamente una entrada                        |
+| `EntradaMateriaPrimaResponse` | Consultar internamente una entrada registrada             |
+
+Las validaciones principales incluyen campos obligatorios, límites de longitud, valores numéricos no negativos o positivos, máximo de enteros y decimales, formato del teléfono y fechas no futuras para entradas.
+
+## Manejo global de excepciones
+
+`GlobalExceptionHandler` utiliza `@RestControllerAdvice` y devuelve respuestas `ProblemDetail`.
+
+| Excepción o condición             | Código HTTP | Resultado                                     |
+| --------------------------------- | ----------- | --------------------------------------------- |
+| `RecursoNoEncontradoException`    | `404`       | Recurso inexistente                           |
+| `ReglaNegocioException`           | `409`       | Regla de negocio incumplida                   |
+| `MethodArgumentNotValidException` | `400`       | Validación fallida; incluye el mapa `errores` |
+| `HttpMessageNotReadableException` | `400`       | JSON inválido o cuerpo no legible             |
+| `DataIntegrityViolationException` | `409`       | Restricción de base de datos                  |
+
+Las eliminaciones e inactivaciones exitosas responden `204 No Content`.
+
+## Configuración del entorno
+
+Requisitos:
+
+- JDK 21
+- MySQL 8
+- Maven o el Maven Wrapper incluido
+- Postman para pruebas manuales
+
+Crear la base de datos:
+
+```sql
+CREATE DATABASE artesanias_olafo;
+```
+
+Configurar `src/main/resources/application.properties`:
+
+```properties
+spring.application.name=artesaniasOlafoBackend
+server.port=8080
+
+spring.datasource.url=jdbc:mysql://localhost:3306/artesanias_olafo
+spring.datasource.username=root
+spring.datasource.password=tu_clave
+spring.datasource.driver-class-name=com.mysql.cj.jdbc.Driver
+
+spring.jpa.hibernate.ddl-auto=update
+spring.jpa.show-sql=true
+spring.jpa.properties.hibernate.format_sql=true
+```
+
+No publicar credenciales reales en el repositorio.
+
+## Instalación y ejecución
+
+Desde PowerShell, en la carpeta del proyecto:
+
+```powershell
+.\mvnw.cmd spring-boot:run
+```
+
+Ejecutar las pruebas:
+
+```powershell
+.\mvnw.cmd test
+```
+
+Empaquetar el proyecto:
+
+```powershell
+.\mvnw.cmd package
+```
+
+La API estará disponible en `http://localhost:8080`.
+
+## Pruebas de la API con Postman
+
+En Postman, configurar las variables:
+
+| Variable      | Valor inicial                          |
+| ------------- | -------------------------------------- |
+| `baseUrl`     | `http://localhost:8080`                |
+| `categoriaId` | Vacía; guardar el `idCategoria` creado |
+| `productoId`  | Vacía; guardar el `idProducto` creado  |
+| `materialId`  | Vacía; guardar el `idMaterial` creado  |
+| `proveedorId` | Vacía; guardar el `idProveedor` creado |
+
+Flujo de comprobación:
+
+1. Crear una categoría con `POST {{baseUrl}}/api/categorias`.
+2. Consultar categorías con `GET {{baseUrl}}/api/categorias`.
+3. Crear un producto asociado a la categoría con `POST {{baseUrl}}/api/productos`.
+4. Consultar el producto y aplicar el filtro `?idCategoria={{categoriaId}}&soloActivos=true`.
+5. Inactivar el producto con `DELETE {{baseUrl}}/api/productos/{{productoId}}`.
+6. Reactivar el producto con `PATCH {{baseUrl}}/api/productos/{{productoId}}/activar`.
+7. Intentar eliminar la categoría asociada al producto y verificar `409`.
+8. Crear una materia prima con `POST {{baseUrl}}/api/materias-primas`.
+9. Consultar materiales bajo el mínimo con `GET {{baseUrl}}/api/materias-primas?soloActivas=true&bajoMinimo=true`.
+10. Crear, consultar y actualizar un proveedor.
+
+Consultar las tablas en MySQL Workbench permite verificar la persistencia de categorías, productos, materias primas y proveedores. Las entradas de materia prima no tienen una ruta REST disponible para pruebas mediante Postman en este momento.
+
+## Estado actual del desarrollo
+
+| Estado                    | Componentes                                                                                                                    |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| Implementado              | Categorías, productos terminados, materias primas y proveedores con controladores REST                                         |
+| Implementado internamente | Modelo y herencia de movimientos de inventario, modelo de usuario de apoyo                                                     |
+| En desarrollo             | Registro y consulta de entradas de materia prima: entidad, DTO, repositorio y servicio existen, pero falta el controlador REST |
+| Pendiente de verificación | Prueba del comportamiento completo de entradas sin exposición HTTP y autenticación de usuarios                                 |
+
+El código contiene un contexto de prueba Spring Boot básico. No se encontró una suite amplia de pruebas unitarias o de integración para todos los endpoints.
+
+## Funcionalidades pendientes o próximas etapas
+
+- Exponer `EntradaMateriaPrima` mediante endpoints REST cuando se complete su diseño público.
+- Definir el contrato HTTP para consultar y registrar entradas.
+- Completar el módulo de usuarios y autenticación antes de confiar en `idUsuario` dentro de las solicitudes.
+- Incorporar pruebas automatizadas para controladores, servicios y repositorios.
+- Definir una salida consistente para el comportamiento de usuarios inactivos y materias primas inactivas dentro de entradas.
+- Documentar nuevos movimientos de inventario si se implementan como subclases de `MovimientoInventario`.
