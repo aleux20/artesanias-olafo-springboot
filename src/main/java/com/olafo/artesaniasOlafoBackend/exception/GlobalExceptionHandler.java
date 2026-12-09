@@ -8,6 +8,7 @@ import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -49,6 +50,16 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ProblemDetail> jsonInvalido(HttpMessageNotReadableException ex) {
         return respuesta(HttpStatus.BAD_REQUEST, "Cuerpo inválido",
                 "El cuerpo de la petición no es un JSON válido");
+    }
+
+    /**
+     * 400: un parámetro de la URL tiene un tipo inválido (por ejemplo,
+     * /api/categorias/abc).
+     */
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<ProblemDetail> tipoInvalido(MethodArgumentTypeMismatchException ex) {
+        return respuesta(HttpStatus.BAD_REQUEST, "Tipo de dato inválido",
+                "El parámetro '" + ex.getName() + "' tiene un valor no válido: '" + ex.getValue() + "'");
     }
 
     /**

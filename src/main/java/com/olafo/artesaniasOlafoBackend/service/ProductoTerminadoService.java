@@ -15,9 +15,11 @@ public interface ProductoTerminadoService {
      * Lista productos con filtros opcionales.
      *
      * @param idCategoria si no es null, solo productos de esa categoría
+     * @param nombre      si no es null ni vacío, productos cuyo nombre contenga el
+     *                    texto
      * @param soloActivos si es true, omite los productos inactivos
      */
-    List<ProductoTerminadoResponse> listar(Integer idCategoria, boolean soloActivos);
+    List<ProductoTerminadoResponse> listar(Integer idCategoria, String nombre, boolean soloActivos);
 
     /** Consulta un producto por su id (404 si no existe). */
     ProductoTerminadoResponse obtener(Integer id);

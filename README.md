@@ -84,15 +84,18 @@ Responsabilidad de cada paquete:
 
 ## Modelo de datos y entidades JPA
 
-| Entidad                | Tabla                   | Responsabilidad                                                          | Estado                               |
-| ---------------------- | ----------------------- | ------------------------------------------------------------------------ | ------------------------------------ |
-| `CategoriaProducto`    | `categoria_producto`    | Clasifica los productos terminados                                       | Implementada con CRUD REST           |
-| `ProductoTerminado`    | `producto_terminado`    | Representa una artesanía disponible para venta                           | Implementada con CRUD REST           |
-| `MateriaPrima`         | `materia_prima`         | Representa materiales, unidades y niveles de stock                       | Implementada con CRUD REST           |
-| `Proveedor`            | `proveedor`             | Datos de proveedores de materias primas                                  | Implementada con CRUD REST           |
-| `EntradaMateriaPrima`  | `entrada_materia_prima` | Registra una entrada de inventario de una materia prima                  | Implementación interna en desarrollo |
-| `MovimientoInventario` | `movimiento_inventario` | Clase base abstracta para movimientos de inventario                      | Implementada como herencia JPA       |
-| `Usuario`              | `usuario`               | Referencia mínima y de solo lectura del usuario que registra movimientos | Implementada como entidad de apoyo   |
+| Entidad                | Tabla                   | Responsabilidad                                                          | Estado                             |
+| ---------------------- | ----------------------- | ------------------------------------------------------------------------ | ---------------------------------- |
+| `CategoriaProducto`    | `categoria_producto`    | Clasifica los productos terminados                                       | Implementada con CRUD REST         |
+| `ProductoTerminado`    | `producto_terminado`    | Representa una artesanía disponible para venta                           | Implementada con CRUD REST         |
+| `MateriaPrima`         | `materia_prima`         | Representa materiales, unidades y niveles de stock                       | Implementada con CRUD REST         |
+| `Proveedor`            | `proveedor`             | Datos de proveedores de materias primas                                  | Implementada con CRUD REST         |
+| `EntradaMateriaPrima`  | `entrada_materia_prima` | Registra una entrada de inventario de una materia prima                  | Implementada con API REST          |
+| `IngresoProducto`      | `ingreso_producto`      | Registra la producción recibida como ingreso de producto terminado       | Implementada con API REST          |
+| `SalidaMateriaPrima`   | `salida_materia_prima`  | Registra una salida y el descuento de una materia prima                  | Implementada con API REST          |
+| `SalidaProducto`       | `salida_producto`       | Registra una venta y el descuento de un producto terminado               | Implementada con API REST          |
+| `MovimientoInventario` | `movimiento_inventario` | Clase base abstracta para movimientos de inventario                      | Implementada como herencia JPA     |
+| `Usuario`              | `usuario`               | Referencia mínima y de solo lectura del usuario que registra movimientos | Implementada como entidad de apoyo |
 
 Todos los identificadores de las entidades principales usan `GenerationType.IDENTITY`, excepto `Usuario`, cuyo identificador no usa generación automática.
 
@@ -142,7 +145,8 @@ Todos los identificadores de las entidades principales usan `GenerationType.IDEN
 - `fecha`: obligatoria.
 - `observaciones`: tipo `TEXT`, opcional.
 - Llave foránea: `id_usuario`.
-- Discriminador: columna `tipo`, con el valor `ENTRADA_MP` para entradas de materia prima.
+- Discriminador: columna `tipo`.
+- Subclases implementadas: `ENTRADA_MP`, `SALIDA_MP`, `INGRESO_PT` y `SALIDA_PT`.
 
 #### `EntradaMateriaPrima`
 
@@ -151,6 +155,33 @@ Todos los identificadores de las entidades principales usan `GenerationType.IDEN
 - Llave primaria compartida mediante `PrimaryKeyJoinColumn(name = "id_movimiento")`.
 - Llaves foráneas: `id_materia_prima` e `id_proveedor`.
 - `responsable`: obligatorio y máximo 100 caracteres.
+
+#### `IngresoProducto`
+
+- Hereda los campos de `MovimientoInventario`.
+- Tabla propia: `ingreso_producto`.
+- Llave primaria compartida mediante `PrimaryKeyJoinColumn(name = "id_movimiento")`.
+- Llave foránea: `id_producto`.
+- `artesano_responsable`: obligatorio y máximo 100 caracteres.
+- La cantidad se valida como número entero de hasta ocho dígitos.
+
+#### `SalidaMateriaPrima`
+
+- Hereda los campos de `MovimientoInventario`.
+- Tabla propia: `salida_materia_prima`.
+- Llave primaria compartida mediante `PrimaryKeyJoinColumn(name = "id_movimiento")`.
+- Llave foránea: `id_materia_prima`.
+- `motivo`: obligatorio y máximo 150 caracteres.
+- `solicitante`: obligatorio y máximo 100 caracteres.
+
+#### `SalidaProducto`
+
+- Hereda los campos de `MovimientoInventario`.
+- Tabla propia: `salida_producto`.
+- Llave primaria compartida mediante `PrimaryKeyJoinColumn(name = "id_movimiento")`.
+- Llave foránea: `id_producto`.
+- `vendedor_responsable`: obligatorio y máximo 100 caracteres.
+- La cantidad se valida como número entero de hasta ocho dígitos.
 
 #### `Usuario`
 
@@ -169,6 +200,12 @@ Todos los identificadores de las entidades principales usan `GenerationType.IDEN
 | `EntradaMateriaPrima` → `Proveedor`            | `@ManyToOne`    | `id_proveedor`          | Obligatoria y cargada de forma diferida     |
 | `MovimientoInventario` → `Usuario`             | `@ManyToOne`    | `id_usuario`            | Obligatoria y cargada de forma diferida     |
 | `EntradaMateriaPrima` → `MovimientoInventario` | Herencia JOINED | `id_movimiento`         | Comparte la clave primaria de la clase base |
+| `IngresoProducto` → `ProductoTerminado`        | `@ManyToOne`    | `id_producto`           | Obligatoria y cargada de forma diferida     |
+| `IngresoProducto` → `MovimientoInventario`     | Herencia JOINED | `id_movimiento`         | Comparte la clave primaria de la clase base |
+| `SalidaMateriaPrima` → `MateriaPrima`          | `@ManyToOne`    | `id_materia_prima`      | Obligatoria y cargada de forma diferida     |
+| `SalidaMateriaPrima` → `MovimientoInventario`  | Herencia JOINED | `id_movimiento`         | Comparte la clave primaria de la clase base |
+| `SalidaProducto` → `ProductoTerminado`         | `@ManyToOne`    | `id_producto`           | Obligatoria y cargada de forma diferida     |
+| `SalidaProducto` → `MovimientoInventario`      | Herencia JOINED | `id_movimiento`         | Comparte la clave primaria de la clase base |
 
 No se encontraron relaciones `@OneToOne` ni `@ManyToMany`, ni una colección `@OneToMany` explícita en las entidades actuales.
 
@@ -185,7 +222,7 @@ No se encontraron relaciones `@OneToOne` ni `@ManyToMany`, ni una colección `@O
 
 - Estado: implementado.
 - Operaciones: listar con filtros, consultar, crear, actualizar, inactivar y reactivar.
-- Permite filtrar por categoría y por productos activos.
+- Permite filtrar por categoría, por nombre y por productos activos.
 - La eliminación expuesta por API es lógica.
 
 ### Materias primas
@@ -202,10 +239,36 @@ No se encontraron relaciones `@OneToOne` ni `@ManyToMany`, ni una colección `@O
 
 ### Entradas de materia prima
 
-- Estado: implementación interna en desarrollo.
-- Existen entidad, DTO, repositorio y servicio.
-- El servicio registra entradas y actualiza el stock de forma transaccional.
-- No existe todavía controlador REST, por lo que no hay rutas públicas implementadas para este módulo.
+- Estado: implementado.
+- Operaciones: listar con filtros, consultar y registrar entradas.
+- El servicio valida usuario, proveedor y materia prima activa.
+- La cantidad registrada suma al stock de la materia prima dentro de una transacción.
+- Los movimientos son históricos y no admiten edición ni eliminación por API.
+
+### Ingresos de producto terminado
+
+- Estado: implementado.
+- Operaciones: listar con filtros, consultar y registrar ingresos.
+- El servicio valida usuario y producto activo.
+- La cantidad se registra en unidades enteras y suma al stock del producto dentro de una transacción.
+- Los movimientos son históricos y no admiten edición ni eliminación por API.
+
+### Salidas de materia prima
+
+- Estado: implementado.
+- Operaciones: listar con filtros, consultar y registrar salidas.
+- El servicio valida usuario y materia prima activa.
+- La cantidad debe estar disponible; una salida resta stock y no puede dejarlo negativo.
+- Los movimientos son históricos y no admiten edición ni eliminación por API.
+
+### Salidas de producto terminado
+
+- Estado: implementado.
+- Operaciones: listar con filtros, consultar y registrar salidas por venta.
+- El servicio valida usuario y producto activo.
+- La cantidad se registra en unidades enteras y no puede superar el stock disponible.
+- La respuesta calcula el valor total como cantidad por el precio de venta vigente.
+- Los movimientos son históricos y no admiten edición ni eliminación por API.
 
 ### Usuarios
 
@@ -238,14 +301,14 @@ Ejemplo de entrada:
 
 ### Productos terminados
 
-| Método   | Ruta                          | Descripción             | Parámetros                              | Entrada                    | Respuesta            |
-| -------- | ----------------------------- | ----------------------- | --------------------------------------- | -------------------------- | -------------------- |
-| `GET`    | `/api/productos`              | Lista productos         | `idCategoria`, `soloActivos` opcionales | —                          | `200`                |
-| `GET`    | `/api/productos/{id}`         | Consulta un producto    | `id` en la ruta                         | —                          | `200` o `404`        |
-| `POST`   | `/api/productos`              | Crea un producto activo | Ninguno                                 | `ProductoTerminadoRequest` | `201`, `400` o `404` |
-| `PUT`    | `/api/productos/{id}`         | Actualiza un producto   | `id` en la ruta                         | `ProductoTerminadoRequest` | `200`, `400` o `404` |
-| `DELETE` | `/api/productos/{id}`         | Inactiva el producto    | `id` en la ruta                         | —                          | `204` o `404`        |
-| `PATCH`  | `/api/productos/{id}/activar` | Reactiva el producto    | `id` en la ruta                         | —                          | `200` o `404`        |
+| Método   | Ruta                          | Descripción             | Parámetros                                        | Entrada                    | Respuesta            |
+| -------- | ----------------------------- | ----------------------- | ------------------------------------------------- | -------------------------- | -------------------- |
+| `GET`    | `/api/productos`              | Lista productos         | `idCategoria`, `nombre`, `soloActivos` opcionales | —                          | `200`                |
+| `GET`    | `/api/productos/{id}`         | Consulta un producto    | `id` en la ruta                                   | —                          | `200` o `404`        |
+| `POST`   | `/api/productos`              | Crea un producto activo | Ninguno                                           | `ProductoTerminadoRequest` | `201`, `400` o `404` |
+| `PUT`    | `/api/productos/{id}`         | Actualiza un producto   | `id` en la ruta                                   | `ProductoTerminadoRequest` | `200`, `400` o `404` |
+| `DELETE` | `/api/productos/{id}`         | Inactiva el producto    | `id` en la ruta                                   | —                          | `204` o `404`        |
+| `PATCH`  | `/api/productos/{id}/activar` | Reactiva el producto    | `id` en la ruta                                   | —                          | `200` o `404`        |
 
 Ejemplo de entrada:
 
@@ -310,6 +373,86 @@ Ejemplo de entrada:
 }
 ```
 
+### Entradas de materia prima
+
+| Método | Ruta                               | Descripción                       | Parámetros                                                   | Entrada                      | Respuesta                   |
+| ------ | ---------------------------------- | --------------------------------- | ------------------------------------------------------------ | ---------------------------- | --------------------------- |
+| `GET`  | `/api/entradas-materia-prima`      | Lista entradas                    | `idMateriaPrima`, `idProveedor`, `desde`, `hasta` opcionales | —                            | `200`                       |
+| `GET`  | `/api/entradas-materia-prima/{id}` | Consulta una entrada              | `id` en la ruta                                              | —                            | `200` o `404`               |
+| `POST` | `/api/entradas-materia-prima`      | Registra una entrada y suma stock | Ninguno                                                      | `EntradaMateriaPrimaRequest` | `201`, `400`, `404` o `409` |
+
+```json
+{
+  "idMateriaPrima": 1,
+  "idProveedor": 1,
+  "cantidad": 10.5,
+  "fecha": "2026-12-08",
+  "responsable": "Ana Gómez",
+  "observaciones": "Compra mensual",
+  "idUsuario": 1
+}
+```
+
+### Ingresos de producto terminado
+
+| Método | Ruta                          | Descripción                      | Parámetros                                | Entrada                  | Respuesta                   |
+| ------ | ----------------------------- | -------------------------------- | ----------------------------------------- | ------------------------ | --------------------------- |
+| `GET`  | `/api/ingresos-producto`      | Lista ingresos                   | `idProducto`, `desde`, `hasta` opcionales | —                        | `200`                       |
+| `GET`  | `/api/ingresos-producto/{id}` | Consulta un ingreso              | `id` en la ruta                           | —                        | `200` o `404`               |
+| `POST` | `/api/ingresos-producto`      | Registra un ingreso y suma stock | Ninguno                                   | `IngresoProductoRequest` | `201`, `400`, `404` o `409` |
+
+```json
+{
+  "idProducto": 1,
+  "cantidad": 5,
+  "fecha": "2026-12-08",
+  "artesanoResponsable": "Carlos Ruiz",
+  "observaciones": "Producción terminada",
+  "idUsuario": 1
+}
+```
+
+### Salidas de materia prima
+
+| Método | Ruta                              | Descripción                       | Parámetros                                    | Entrada                     | Respuesta                   |
+| ------ | --------------------------------- | --------------------------------- | --------------------------------------------- | --------------------------- | --------------------------- |
+| `GET`  | `/api/salidas-materia-prima`      | Lista salidas                     | `idMateriaPrima`, `desde`, `hasta` opcionales | —                           | `200`                       |
+| `GET`  | `/api/salidas-materia-prima/{id}` | Consulta una salida               | `id` en la ruta                               | —                           | `200` o `404`               |
+| `POST` | `/api/salidas-materia-prima`      | Registra una salida y resta stock | Ninguno                                       | `SalidaMateriaPrimaRequest` | `201`, `400`, `404` o `409` |
+
+```json
+{
+  "idMateriaPrima": 1,
+  "cantidad": 2.25,
+  "fecha": "2026-12-08",
+  "motivo": "Producción de pedidos",
+  "solicitante": "Carlos Ruiz",
+  "observaciones": "Pedido número 25",
+  "idUsuario": 1
+}
+```
+
+### Salidas de producto terminado
+
+| Método | Ruta                         | Descripción                                 | Parámetros                                | Entrada                 | Respuesta                   |
+| ------ | ---------------------------- | ------------------------------------------- | ----------------------------------------- | ----------------------- | --------------------------- |
+| `GET`  | `/api/salidas-producto`      | Lista salidas                               | `idProducto`, `desde`, `hasta` opcionales | —                       | `200`                       |
+| `GET`  | `/api/salidas-producto/{id}` | Consulta una salida                         | `id` en la ruta                           | —                       | `200` o `404`               |
+| `POST` | `/api/salidas-producto`      | Registra una salida por venta y resta stock | Ninguno                                   | `SalidaProductoRequest` | `201`, `400`, `404` o `409` |
+
+```json
+{
+  "idProducto": 1,
+  "cantidad": 2,
+  "fecha": "2026-12-08",
+  "vendedorResponsable": "María López",
+  "observaciones": "Venta mostrada",
+  "idUsuario": 1
+}
+```
+
+Los filtros de fechas de todos los movimientos aceptan formato ISO `AAAA-MM-DD`. Si se envían `desde` y `hasta`, `desde` no puede ser posterior a `hasta`.
+
 ## DTO y validaciones
 
 Las solicitudes POST y PUT utilizan records de Java ubicados en `dto`. Se aplican validaciones con `@Valid`, Bean Validation y anotaciones de Jakarta.
@@ -324,8 +467,14 @@ Las solicitudes POST y PUT utilizan records de Java ubicados en `dto`. Se aplica
 | `MateriaPrimaResponse`        | Respuesta de materias primas e indicación de stock mínimo |
 | `ProveedorRequest`            | Crear o actualizar un proveedor                           |
 | `ProveedorResponse`           | Respuesta de proveedores                                  |
-| `EntradaMateriaPrimaRequest`  | Registrar internamente una entrada                        |
-| `EntradaMateriaPrimaResponse` | Consultar internamente una entrada registrada             |
+| `EntradaMateriaPrimaRequest`  | Registrar una entrada de materia prima por REST           |
+| `EntradaMateriaPrimaResponse` | Consultar una entrada con el stock actualizado            |
+| `IngresoProductoRequest`      | Registrar un ingreso de producto terminado                |
+| `IngresoProductoResponse`     | Consultar un ingreso con el stock actual del producto     |
+| `SalidaMateriaPrimaRequest`   | Registrar una salida de materia prima                     |
+| `SalidaMateriaPrimaResponse`  | Consultar una salida con stock actual y alerta mínima     |
+| `SalidaProductoRequest`       | Registrar una salida de producto terminado                |
+| `SalidaProductoResponse`      | Consultar una salida con stock actual y valor total       |
 
 Las validaciones principales incluyen campos obligatorios, límites de longitud, valores numéricos no negativos o positivos, máximo de enteros y decimales, formato del teléfono y fechas no futuras para entradas.
 
@@ -333,13 +482,14 @@ Las validaciones principales incluyen campos obligatorios, límites de longitud,
 
 `GlobalExceptionHandler` utiliza `@RestControllerAdvice` y devuelve respuestas `ProblemDetail`.
 
-| Excepción o condición             | Código HTTP | Resultado                                     |
-| --------------------------------- | ----------- | --------------------------------------------- |
-| `RecursoNoEncontradoException`    | `404`       | Recurso inexistente                           |
-| `ReglaNegocioException`           | `409`       | Regla de negocio incumplida                   |
-| `MethodArgumentNotValidException` | `400`       | Validación fallida; incluye el mapa `errores` |
-| `HttpMessageNotReadableException` | `400`       | JSON inválido o cuerpo no legible             |
-| `DataIntegrityViolationException` | `409`       | Restricción de base de datos                  |
+| Excepción o condición                 | Código HTTP | Resultado                                     |
+| ------------------------------------- | ----------- | --------------------------------------------- |
+| `RecursoNoEncontradoException`        | `404`       | Recurso inexistente                           |
+| `ReglaNegocioException`               | `409`       | Regla de negocio incumplida                   |
+| `MethodArgumentNotValidException`     | `400`       | Validación fallida; incluye el mapa `errores` |
+| `HttpMessageNotReadableException`     | `400`       | JSON inválido o cuerpo no legible             |
+| `MethodArgumentTypeMismatchException` | `400`       | Parámetro con tipo inválido                   |
+| `DataIntegrityViolationException`     | `409`       | Restricción de base de datos                  |
 
 Las eliminaciones e inactivaciones exitosas responden `204 No Content`.
 
@@ -409,6 +559,7 @@ En Postman, configurar las variables:
 | `productoId`  | Vacía; guardar el `idProducto` creado  |
 | `materialId`  | Vacía; guardar el `idMaterial` creado  |
 | `proveedorId` | Vacía; guardar el `idProveedor` creado |
+| `usuarioId`   | ID de un usuario activo existente      |
 
 Flujo de comprobación:
 
@@ -422,25 +573,28 @@ Flujo de comprobación:
 8. Crear una materia prima con `POST {{baseUrl}}/api/materias-primas`.
 9. Consultar materiales bajo el mínimo con `GET {{baseUrl}}/api/materias-primas?soloActivas=true&bajoMinimo=true`.
 10. Crear, consultar y actualizar un proveedor.
+11. Registrar una entrada de materia prima con `POST {{baseUrl}}/api/entradas-materia-prima`, usando `idUsuario={{usuarioId}}`.
+12. Registrar un ingreso de producto con `POST {{baseUrl}}/api/ingresos-producto`, usando `idUsuario={{usuarioId}}`.
+13. Registrar una salida de materia prima y comprobar el descuento de stock.
+14. Registrar una salida de producto y comprobar el descuento de stock y el valor total informado.
 
-Consultar las tablas en MySQL Workbench permite verificar la persistencia de categorías, productos, materias primas y proveedores. Las entradas de materia prima no tienen una ruta REST disponible para pruebas mediante Postman en este momento.
+Consultar las tablas en MySQL Workbench permite verificar la persistencia de categorías, productos, materias primas, proveedores y movimientos de inventario.
+
+Para probar los movimientos, configurar además `usuarioId` con un usuario activo existente. Los módulos permiten registrar y consultar entradas de materia prima, ingresos de producto, salidas de materia prima y salidas de producto mediante las rutas documentadas.
 
 ## Estado actual del desarrollo
 
-| Estado                    | Componentes                                                                                                                    |
-| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| Implementado              | Categorías, productos terminados, materias primas y proveedores con controladores REST                                         |
-| Implementado internamente | Modelo y herencia de movimientos de inventario, modelo de usuario de apoyo                                                     |
-| En desarrollo             | Registro y consulta de entradas de materia prima: entidad, DTO, repositorio y servicio existen, pero falta el controlador REST |
-| Pendiente de verificación | Prueba del comportamiento completo de entradas sin exposición HTTP y autenticación de usuarios                                 |
+| Estado                    | Componentes                                                                                |
+| ------------------------- | ------------------------------------------------------------------------------------------ |
+| Implementado              | Categorías, productos terminados, materias primas y proveedores con controladores REST     |
+| Implementado              | Entradas y salidas de materia prima, ingresos y salidas de producto con controladores REST |
+| Implementado internamente | Modelo JOINED de movimientos de inventario y entidad de usuario de apoyo                   |
+| Pendiente de verificación | Prueba integral automatizada de movimientos y autenticación de usuarios                    |
 
 El código contiene un contexto de prueba Spring Boot básico. No se encontró una suite amplia de pruebas unitarias o de integración para todos los endpoints.
 
 ## Funcionalidades pendientes o próximas etapas
 
-- Exponer `EntradaMateriaPrima` mediante endpoints REST cuando se complete su diseño público.
-- Definir el contrato HTTP para consultar y registrar entradas.
 - Completar el módulo de usuarios y autenticación antes de confiar en `idUsuario` dentro de las solicitudes.
 - Incorporar pruebas automatizadas para controladores, servicios y repositorios.
-- Definir una salida consistente para el comportamiento de usuarios inactivos y materias primas inactivas dentro de entradas.
 - Documentar nuevos movimientos de inventario si se implementan como subclases de `MovimientoInventario`.

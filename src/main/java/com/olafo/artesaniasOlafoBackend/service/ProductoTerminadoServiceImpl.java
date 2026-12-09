@@ -31,8 +31,9 @@ public class ProductoTerminadoServiceImpl implements ProductoTerminadoService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<ProductoTerminadoResponse> listar(Integer idCategoria, boolean soloActivos) {
-        return productoRepository.buscar(idCategoria, soloActivos).stream()
+    public List<ProductoTerminadoResponse> listar(Integer idCategoria, String nombre, boolean soloActivos) {
+        String filtroNombre = (nombre == null || nombre.isBlank()) ? null : nombre.trim();
+        return productoRepository.buscar(idCategoria, filtroNombre, soloActivos).stream()
                 .map(ProductoTerminadoResponse::desde)
                 .toList();
     }

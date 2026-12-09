@@ -34,13 +34,14 @@ public class ProductoTerminadoController {
 
     /**
      * GET /api/productos : lista productos.
-     * Filtros opcionales: ?idCategoria=1 y ?soloActivos=true
+     * Filtros opcionales: ?idCategoria=1, ?nombre=vasija y ?soloActivos=true
      */
     @GetMapping
     public List<ProductoTerminadoResponse> listar(
             @RequestParam(required = false) Integer idCategoria,
+            @RequestParam(required = false) String nombre,
             @RequestParam(defaultValue = "false") boolean soloActivos) {
-        return servicio.listar(idCategoria, soloActivos);
+        return servicio.listar(idCategoria, nombre, soloActivos);
     }
 
     /** GET /api/productos/{id} : consulta un producto. */
