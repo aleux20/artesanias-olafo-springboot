@@ -25,7 +25,6 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/ajustes-inventario")
 public class AjusteInventarioController {
-
     private final AjusteInventarioService servicio;
 
     public AjusteInventarioController(AjusteInventarioService servicio) {
